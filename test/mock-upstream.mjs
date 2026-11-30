@@ -118,12 +118,25 @@ export async function startMockUpstream({ delayMs = 0 } = {}) {
     // 模拟 Images 2.6 的动图产出，让集成测试能断言后缀、帧数与报告。
     const wantsGif = typeof body.prompt === "string" && body.prompt.includes("animated GIF");
 
+    // 特殊约定：提示词里带 envelope 时，按 chatgpt2api ≥ 2.1 的信封帧回：
+    // 整批结果压在一帧 {"object":"image.generation.result","data":[…]},
+    // b64 在 data[i] 上而不是顶层。只认顶层 b64 的解析器会静默收录 0 张。
+    const wantsEnvelope = typeof body.prompt === "string" && body.prompt.includes("envelope");
+
     if (wantsEcho && isEdit && Array.isArray(body.images) && body.images.length > 0) {
       const reference = String(body.images[0]);
       const at = reference.indexOf("base64,");
       if (at >= 0) {
         response.write(frame({ created: 1, b64_json: reference.slice(at + 7) }));
       }
+    } else if (wantsEnvelope) {
+      // chatgpt2api ≥ 2.1 的形态：整批结果压在一帧信封里，b64 在 data[i] 上。
+      const data = [];
+      for (let index = 0; index < count; index += 1) {
+        const image = wantsGif ? gifBytes(8) : PNG_1X1;
+        data.push({ revised_prompt: "", b64_json: image.toString("base64") });
+      }
+      response.write(frame({ object: "image.generation.result", model: body.model, created: 1, data }));
     } else {
       for (let index = 0; index < count; index += 1) {
         const image = wantsGif ? gifBytes(8) : PNG_1X1;

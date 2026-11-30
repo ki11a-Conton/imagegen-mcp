@@ -60,6 +60,19 @@ async function readImageSse(response) {
 
     if (value?.created) created = value.created;
     if (value?.usage) usage = value.usage;
+
+    // 两种帧形态都必须认，否则「图其实已经生成，客户端却报没有图片」：
+    //   1. 逐帧图：{b64_json} / {url}                        —— chatgpt2api ≤ 2.0
+    //   2. 信封帧：{object:"image.generation.result",         —— chatgpt2api ≥ 2.1
+    //              data:[{b64_json}, …]}                         整批结果压在一帧里
+    // 信封帧的 b64 在 data[i] 上，不在顶层；只认顶层会静默收录 0 张。
+    if (Array.isArray(value?.data)) {
+      for (const item of value.data) {
+        if (item?.b64_json || item?.url) items.push(item);
+      }
+      return;
+    }
+
     if (value?.b64_json || value?.url) items.push(value);
   };
 

@@ -157,6 +157,30 @@ async function main() {
       if (entries.length !== 4) throw new Error("应有 4 个文件，实际 " + entries.length);
     });
 
+    await check("信封帧（v2.1 起 data 数组）也能解析并落盘", async () => {
+      // chatgpt2api ≥ 2.1 把整批结果压在一帧里：{data:[{b64_json},…]}，
+      // b64 不在顶层。只认顶层 b64 的解析器会收录 0 张、报「流被关闭但没有 completed 帧」。
+      const text = textOf(
+        await client.callTool({
+          name: "create_images",
+          arguments: {
+            prompt: "envelope 信封帧",
+            output: join(workspace, "envelope", "env.png"),
+            n: 2,
+          },
+        }),
+      );
+      if (!text.includes("1/1 ok")) throw new Error("信封帧应成功: " + text);
+      const entries = await readdir(join(workspace, "envelope"));
+      if (entries.length !== 2) {
+        throw new Error("信封帧里 2 张都应落盘，实际 " + entries.length + " 个: " + entries.join(", "));
+      }
+      const bytes = await readFile(join(workspace, "envelope", entries[0]));
+      if (bytes[0] !== 0x89 || bytes.subarray(1, 4).toString("latin1") !== "PNG") {
+        throw new Error("落盘文件应是 PNG");
+      }
+    });
+
     await check("上游回传原图时给出告警", async () => {
       const text = textOf(
         await client.callTool({
