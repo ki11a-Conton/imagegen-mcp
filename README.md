@@ -2,7 +2,7 @@
 
 # imagegen-mcp
 
-把 [chatgpt2api](https://github.com/basketikun/chatgpt2api) 的生图与改图能力接给 DSH。
+把 [chatgpt2api](https://github.com/zlZayn/chatgpt2api-go) 的生图与改图能力接给 DSH。
 
 [![CI](https://github.com/ki11a-Conton/imagegen-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ki11a-Conton/imagegen-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -12,9 +12,11 @@
 
 DSH 自身没有生图工具，模型只能回「我没有生图能力」。这个 MCP server 把 chatgpt2api 的图片接口暴露成工具，并把图片落盘到本地。
 
-**上游绑定**：接口语义由 [chatgpt2api](https://github.com/basketikun/chatgpt2api) 决定，本项目只做 DSH 侧封装。
-兼容基线见 `package.json` 的 `upstream` 字段（当前 `>= 2.1`，即图片 SSE 信封帧
-`object: image.generation.result` + `data[]`）。上游加字段时这里同步跟进，不在客户端复制一套语义。
+**上游绑定**：接口语义由 chatgpt2api 决定，本项目只做 DSH 侧封装。实际绑定的 fork 见
+`package.json` 的 `upstream.repo`（`zlZayn/chatgpt2api-go`，源自
+[basketikun/chatgpt2api](https://github.com/basketikun/chatgpt2api)）。
+兼容基线 `>= 2.2`：画幅用 `aspect_ratio`、透明底用 `background`，均由服务端换算下发；
+更早的逐帧 SSE 形态也仍被接受。
 
 ## 能力
 

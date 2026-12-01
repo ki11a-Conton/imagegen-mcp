@@ -254,6 +254,7 @@ export function registerTools(server) {
         "imagegen-mcp " + PKG_VERSION,
         "upstream  " + (reachable ? "ok" : "不可达") + "  " + BASE_URL,
         "backend   " + UPSTREAM.name + " " + UPSTREAM.baseline + "  " + UPSTREAM.repo,
+        "source    " + UPSTREAM.source,
       ];
 
       if (reachable && Array.isArray(live) && live.length > 0) {

@@ -27,8 +27,9 @@ export const API_KEY = process.env.CHATGPT2API_API_KEY || "";
  */
 export const UPSTREAM = {
   name: "chatgpt2api",
-  repo: "https://github.com/basketikun/chatgpt2api",
-  baseline: ">= 2.1",
+  repo: "https://github.com/zlZayn/chatgpt2api-go",
+  source: "https://github.com/basketikun/chatgpt2api",
+  baseline: ">= 2.2",
 };
 
 /**
