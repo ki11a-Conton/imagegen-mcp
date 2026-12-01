@@ -23,6 +23,7 @@ import {
   RATIOS,
   RESOLUTIONS,
   TIMEOUT_MS,
+  UPSTREAM,
 } from "./config.mjs";
 import { runJobs } from "./job.mjs";
 import { formatReport } from "./report.mjs";
@@ -59,6 +60,10 @@ const jobSchema = z.object({
   resolution: z.enum(RESOLUTIONS).optional().describe("清晰度档，只对方形生效。"),
   size: z.enum(IMAGE_SIZES).optional().describe("精确像素。只有用户点名像素时用，非方形会变形。"),
   quality: qualityEnum.optional().describe("质量档。上游无差异，一般不用传。"),
+  background: z
+    .enum(["auto", "opaque", "transparent"])
+    .optional()
+    .describe("背景。transparent 出透明底 PNG（上游支持时才生效，实测未稳定）。"),
   model: z.enum(IMAGE_MODELS).optional().describe("图片模型。四个名字在上游同一个 auto 路由。"),
 });
 
@@ -93,8 +98,9 @@ const PARAMS = columns([
   ["只要一张", "单任务可用顶层 prompt 简写，不必写 jobs"],
   ["文生图", "job 不带 images"],
   ["图生图", "job 带 images，最多 16 张，第一张是被改的主体"],
-  ["横竖版", 'ratio: "16:9" 或 "9:16"     不要用 size，会变形'],
+  ["横竖版", 'ratio: "16:9" 或 "9:16"     按此比例出图，比 size 可靠'],
   ["清晰度", 'resolution: "2k"            只对方形生效'],
+  ["透明底", 'background: "transparent"   出透明底 PNG；上游不支持时退回实底'],
   ["同题多张", "n: 2 到 4"],
   ["动画GIF", 'animated: true     帧数写进 prompt，如 "10 帧，无缝循环"；size/resolution 会被忽略'],
   ["重活降并发", "多张大参考图的图生图很重，并发降到 1 到 2 更稳"],
@@ -126,6 +132,7 @@ const EXAMPLES = columns([
   ["目录加命名", '{"prompt": "...", "output": "兔子/三视图.png"}'],
   ["同题多张", '{"prompt": "...", "n": 4}'],
   ["动画 GIF", '{"prompt": "小章鱼跳舞，10 帧，无缝循环", "animated": true}'],
+  ["透明底", '{"prompt": "线稿图标", "ratio": "1:1", "background": "transparent"}'],
 ]);
 
 /** 展示规范。图片怎么排才不会被渲染破坏。 */
@@ -194,6 +201,7 @@ export function registerTools(server) {
         resolution: z.enum(RESOLUTIONS).optional().describe("所有任务的默认清晰度档。"),
         size: z.enum(IMAGE_SIZES).optional().describe("所有任务的默认精确像素。"),
         quality: qualityEnum.optional().describe("所有任务的默认质量档。"),
+        background: z.enum(["auto", "opaque", "transparent"]).optional().describe("所有任务的默认背景。"),
         model: z.enum(IMAGE_MODELS).optional().describe("所有任务的默认模型。"),
         concurrency: z
           .number()
@@ -211,6 +219,7 @@ export function registerTools(server) {
         resolution: args.resolution,
         size: args.size,
         quality: args.quality,
+        background: args.background,
         model: args.model,
         n: args.n,
         animated: args.animated,
@@ -244,6 +253,7 @@ export function registerTools(server) {
       const lines = [
         "imagegen-mcp " + PKG_VERSION,
         "upstream  " + (reachable ? "ok" : "不可达") + "  " + BASE_URL,
+        "backend   " + UPSTREAM.name + " " + UPSTREAM.baseline + "  " + UPSTREAM.repo,
       ];
 
       if (reachable && Array.isArray(live) && live.length > 0) {
@@ -266,9 +276,10 @@ export function registerTools(server) {
           Math.round(MAX_REFERENCE_BYTES / 1024 / 1024) +
           "MB",
         "",
-        "ratio       " + RATIOS.join("  "),
+        "ratio       " + RATIOS.join("  ") + "  按此比例出图，服务端就近匹配枚举",
         "resolution  " + RESOLUTIONS.join("  ") + "  只对方形生效",
-        "size        只推荐方形 1024x1024 2048x2048 3840x3840；非方形请改用 ratio，硬传会变形",
+        "size        点名像素才用；服务端只取它的比例，不保证精确像素",
+        "background  auto  opaque  transparent  透明底需上游支持",
         "",
         "examples    直接改参数就能用",
         ...EXAMPLES,

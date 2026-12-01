@@ -82,6 +82,8 @@ export async function startMockUpstream({ delayMs = 0 } = {}) {
       model: body.model ?? "",
       n: body.n ?? 1,
       size: body.size ?? "",
+      ratio: body.aspect_ratio ?? "",
+      background: body.background ?? "",
       quality: body.quality ?? "",
       imageCount: Array.isArray(body.images) ? body.images.length : 0,
       imageHashes: Array.isArray(body.images) ? body.images.map((item) => String(item).slice(-24)) : [],

@@ -1,62 +1,57 @@
-// 尺寸解析：把 (size | resolution + ratio) 归一成 { size, composition, note }。
-// size 为空表示不下发像素尺寸，改由提示词里的构图描述约束。
+// 画幅：把 (size | resolution + ratio) 归一成 { size, ratio, note }。
+//
+// 两者都只是「要什么形状」，最终像素由上游决定：
+// chatgpt2api 会把比例换算成 image_generation_settings.aspect_ratio 下发，
+// 比例缺失时上游自行选择画幅（实测请求 1:1 却回 1672x941），所以必须显式给。
 
-import { SQUARE_SIZES, RATIO_HINTS, ANIMATED_DIRECTIVE } from "./config.mjs";
+import { ANIMATED_DIRECTIVE, SQUARE_SIZES } from "./config.mjs";
 
-// 大小写不敏感：调用方不保证写小写 x，"2048X2048" 也是方形。
 const isSquare = (value) => /^(\d+)x\1$/i.test(String(value ?? ""));
 
+const level = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
+
 export function resolveSize({ size, resolution, ratio, animated = false } = {}) {
-  // 动画 GIF：尺寸由上游自选（实测 291~437px），2K/4K 本地放大不适用于 GIF，
-  // 强传像素没有意义。保留非方形的构图提示，其余像素档全部忽略。
+  // 动画 GIF 的尺寸与帧率都由上游决定，像素和比例都无意义。
   if (animated) {
-    const wanted = String(ratio ?? "").trim();
-    const composition = wanted && wanted !== "1:1" ? (RATIO_HINTS[wanted] ?? `${wanted} 构图`) : "";
     return {
       size: "",
-      composition,
-      note: "动画 GIF 由上游决定尺寸（实测约 300~440px，不走本地放大），size/resolution 已忽略。",
+      ratio: "",
+      note: "动画 GIF 由上游决定尺寸（实测约 300~440px），size/resolution/ratio 已忽略。",
     };
   }
 
-  // 显式像素优先。大小写归一，避免 "AUTO" 被当成真实尺寸下发。
+  // 显式像素优先：只有用户点名像素时才会走到这里。
   const explicit = String(size ?? "").trim();
   if (explicit && explicit.toLowerCase() !== "auto") {
     return {
       size: explicit,
-      composition: "",
+      ratio: "",
       note: isSquare(explicit)
         ? ""
-        : `显式尺寸 ${explicit} 非方形：上游可能仍按方形出图再被服务端放大硬拉，画面会变形。要自然横竖版请改用 ratio。`,
+        : `显式尺寸 ${explicit} 非方形：服务端只取它的比例，实际像素由上游决定；要精确构图建议用 ratio。`,
     };
   }
 
-  const level = String(resolution ?? "")
-    .trim()
-    .toLowerCase();
   const wanted = String(ratio ?? "").trim();
-  const square = !wanted || wanted === "1:1";
+  const resolution_ = level(resolution);
 
-  if (square) {
-    if (!level) return { size: "", composition: "", note: "" };
-    const target = SQUARE_SIZES[level];
-    if (!target) {
-      return { size: "", composition: "", note: `未知 resolution=${resolution}，已忽略。` };
+  // 方形：resolution 决定像素；不给 resolution 也不给像素，仍要声明 1:1，否则上游随机选画幅。
+  if (!wanted || wanted === "1:1") {
+    if (resolution_ && !SQUARE_SIZES[resolution_]) {
+      return { size: "", ratio: "1:1", note: `未知 resolution=${resolution}，已按 1:1 出图。` };
     }
-    return { size: target, composition: "", note: "" };
+    return { size: resolution_ ? SQUARE_SIZES[resolution_] : "", ratio: "1:1", note: "" };
   }
 
-  // 非方形：不下发像素，改把构图写进提示词。
-  const composition = RATIO_HINTS[wanted] ?? `${wanted} 构图`;
+  // 非方形：只声明比例，像素交给上游。
   return {
     size: "",
-    composition,
-    note: level ? `非方形不传像素，${level} 只是提示，实际分辨率由上游决定。` : "",
+    ratio: wanted,
+    note: resolution_ ? `${wanted} 由服务端按比例出图，${resolution_} 只对方形生效，已忽略。` : "",
   };
-}
-
-export function withComposition(prompt, composition) {
-  return composition ? `${prompt}\n\n构图要求：${composition}。` : prompt;
 }
 
 export function withAnimated(prompt, animated) {

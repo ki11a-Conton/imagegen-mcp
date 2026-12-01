@@ -9,7 +9,7 @@
 // 第 2 层保证「N 个 agent 各调 1 次」与「1 个 agent 调 1 次带 N 组任务」对上游压力一致。
 
 import { DEFAULT_CONCURRENCY, DEFAULT_MODEL, MAX_CONCURRENCY, MAX_GLOBAL_CONCURRENCY } from "./config.mjs";
-import { resolveSize, withComposition, withAnimated } from "./size.mjs";
+import { resolveSize, withAnimated } from "./size.mjs";
 import { callUpstream } from "./upstream.mjs";
 import { referenceHash, resolveOutput, saveResultItems, toImageReference } from "./storage.mjs";
 
@@ -67,12 +67,14 @@ function normalizeJob(raw, defaults, index) {
 
   return {
     index,
-    prompt: withAnimated(withComposition(prompt, size.composition), job.animated),
+    prompt: withAnimated(prompt, job.animated),
     images,
     route: images.length > 0 ? "edit" : "generate",
     model: job.model || DEFAULT_MODEL,
     animated: !!job.animated,
     size: size.size,
+    ratio: size.ratio,
+    background: job.background || "",
     sizeNote: size.note,
     quality: job.quality && job.quality !== "auto" ? job.quality : "",
     n: job.n || 1,
@@ -96,6 +98,8 @@ async function runJob(job) {
       response_format: "b64_json",
       ...(job.route === "edit" && { images: references }),
       ...(job.size && { size: job.size }),
+      ...(job.ratio && { aspect_ratio: job.ratio }),
+      ...(job.background && { background: job.background }),
       ...(job.quality && { quality: job.quality }),
     };
 

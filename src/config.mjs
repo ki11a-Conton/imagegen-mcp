@@ -20,6 +20,18 @@ export const BASE_URL = (process.env.CHATGPT2API_BASE_URL || "http://127.0.0.1:3
 export const API_KEY = process.env.CHATGPT2API_API_KEY || "";
 
 /**
+ * 本项目只做 DSH 侧的封装，接口语义由上游决定，所以在此绑定版本。
+ *
+ * 兼容基线：图片接口的 SSE 信封帧（object = image.generation.result、data[] 内嵌 b64_json）
+ * 自 chatgpt2api 2.1 起提供；更早的逐帧形态也仍被 accept。
+ */
+export const UPSTREAM = {
+  name: "chatgpt2api",
+  repo: "https://github.com/basketikun/chatgpt2api",
+  baseline: ">= 2.1",
+};
+
+/**
  * 启动自检：值还带着 `${credential:…}`，说明宿主没展开模板。
  *
  * 配置里只写引用、值放凭据库，靠的是 DSH 的 `expandTemplates`。
@@ -102,18 +114,17 @@ export const ANIMATED_DIRECTIVE =
   "输出必须是多帧动画 GIF 文件（animated GIF），循环播放，不能是静态图片。若未指定帧数，8-16 帧。";
 
 /**
- * 尺寸只对方形真正生效。
- * 上游按自己的默认方形出图，非方形若强传像素会被服务端 Lanczos 硬拉变形，
- * 所以非方形改为把构图写进提示词，让上游自己出对应比例。
+ * 精确像素白名单。
+ *
+ * 服务端只把像素换算成 aspect_ratio 枚举，不会真按这个分辨率出图，
+ * 所以像素的唯一作用是「替用户点名一个形状」。正常横竖版应当用 ratio。
+ * 非方形保留在名单里只为满足点名像素的请求，不必期待精确到像素。
  */
 export const IMAGE_SIZES = [
   "auto",
-  // 方形：显式给也安全，上游本来就是这个形状。
   "1024x1024",
   "2048x2048",
   "3840x3840",
-  // 非方形：上游多按方形出图再由服务端硬拉，实测会变形。
-  // 保留它们只为「用户点名像素」这一种情况，正常横竖版应当用 ratio。
   "1024x1536",
   "1536x1024",
   "1024x1365",
@@ -130,15 +141,6 @@ export const RESOLUTIONS = ["1k", "2k", "4k"];
 export const RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"];
 
 export const SQUARE_SIZES = { "1k": "1024x1024", "2k": "2048x2048", "4k": "3840x3840" };
-
-export const RATIO_HINTS = {
-  "16:9": "横向宽幅构图（16:9 全景）",
-  "9:16": "竖向构图（9:16 竖屏）",
-  "4:3": "横向构图（4:3）",
-  "3:4": "竖向构图（3:4）",
-  "3:2": "横向构图（3:2）",
-  "2:3": "竖向构图（2:3）",
-};
 
 export const IMAGE_MIME_BY_EXT = {
   ".png": "image/png",

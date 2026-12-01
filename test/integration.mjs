@@ -283,9 +283,9 @@ async function main() {
       if (one.model !== "gpt-image-2") throw new Error("任务一模型应独立: " + one.model);
       if (two.model !== "gpt-image-2.6") throw new Error("任务二模型应独立: " + two.model);
 
-      // 任务一 16:9、任务二 9:16，各自把比例写进自己的提示词。
-      if (!one.prompt.includes("16:9")) throw new Error("任务一提示词应含 16:9");
-      if (!two.prompt.includes("9:16")) throw new Error("任务二提示词应含 9:16");
+      // 任务一 16:9、任务二 9:16，各自把比例作为上游字段下发，不靠提示词。
+      if (one.ratio !== "16:9") throw new Error("任务一比例应为 16:9: " + one.ratio);
+      if (two.ratio !== "9:16") throw new Error("任务二比例应为 9:16: " + two.ratio);
       if (three.n !== 2) throw new Error("任务三张数应独立: " + three.n);
 
       // 输出路径：任务级 output 各自独立，父目录自动创建。

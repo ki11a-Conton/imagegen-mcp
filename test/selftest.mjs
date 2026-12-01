@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { resolveSize, withComposition, withAnimated } from "../src/size.mjs";
+import { resolveSize, withAnimated } from "../src/size.mjs";
 import {
   ANIMATED_DIRECTIVE,
   apiKeyProblem,
@@ -50,30 +50,31 @@ async function check(name, fn) {
   }
 }
 
-// --- 尺寸解析 ---
-await check("方形加 1k 下发 1024x1024", () => {
+// --- 画幅解析 ---
+await check("方形加 1k 下发 1024x1024 并声明 1:1", () => {
   const result = resolveSize({ ratio: "1:1", resolution: "1k" });
   assert.equal(result.size, "1024x1024");
-  assert.equal(result.composition, "");
+  assert.equal(result.ratio, "1:1");
 });
 
-await check("不传比例不传档位则不下发像素", () => {
+await check("不传像素也不传档位时仍声明 1:1", () => {
   const result = resolveSize({});
   assert.equal(result.size, "");
-  assert.equal(result.composition, "");
+  assert.equal(result.ratio, "1:1", "缺省比例必须显式声明，否则上游随机选画幅");
 });
 
-await check("非方形不下发像素，改走构图提示", () => {
+await check("非方形只声明比例，不下发像素", () => {
   const result = resolveSize({ ratio: "16:9", resolution: "2k" });
   assert.equal(result.size, "");
-  assert.match(result.composition, /16:9/);
-  assert.match(result.note, /非方形/);
+  assert.equal(result.ratio, "16:9");
+  assert.match(result.note, /只对方形生效/);
 });
 
-await check("显式 size 优先级最高并警告变形", () => {
+await check("显式 size 优先，且由服务端按比例出图不再警告变形", () => {
   const result = resolveSize({ size: "2560x1440", ratio: "1:1", resolution: "1k" });
   assert.equal(result.size, "2560x1440");
-  assert.match(result.note, /变形/);
+  assert.equal(result.ratio, "", "显式 size 时不再叠加比例");
+  assert.doesNotMatch(result.note, /变形/, "服务端只取比例，不会硬拉变形");
 });
 
 await check("size 为 AUTO 时按未指定处理", () => {
@@ -94,22 +95,19 @@ await check("resolution=4k 下发的像素必须在 size 白名单里", () => {
   );
 });
 
-await check("构图拼进提示词", () => {
-  assert.equal(withComposition("画猫", ""), "画猫");
-  assert.match(withComposition("画猫", "横向构图"), /画猫[\s\S]*横向构图/);
-});
-
 // --- 动画 GIF：尺寸解析与提示词指令 ---
-await check("animated 忽略像素与档位，只保留构图提示", () => {
+await check("animated 忽略像素、档位与比例", () => {
   const result = resolveSize({ animated: true, size: "2048x2048", resolution: "4k" });
   assert.equal(result.size, "", "动图不该下发像素");
+  assert.equal(result.ratio, "", "动图画幅由上游决定，不下发比例");
   assert.match(result.note, /动画 GIF/);
 });
 
-await check("animated + ratio 非方形仍写构图提示", () => {
+await check("animated + ratio 也不下发比例", () => {
   const result = resolveSize({ animated: true, ratio: "16:9" });
   assert.equal(result.size, "");
-  assert.match(result.composition, /16:9/);
+  assert.equal(result.ratio, "");
+  assert.match(result.note, /ratio 已忽略/);
 });
 
 await check("animated 把 GIF 硬约束拼进提示词", () => {

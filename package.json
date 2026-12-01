@@ -1,7 +1,12 @@
 {
   "name": "imagegen-mcp",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "MCP server that exposes chatgpt2api image generation and editing to DSH, with batched jobs, automatic routing and automatic concurrency. Streams SSE so it also works behind Cloudflare tunnels.",
+  "upstream": {
+    "name": "chatgpt2api",
+    "repo": "https://github.com/basketikun/chatgpt2api",
+    "baseline": ">= 2.1"
+  },
   "type": "module",
   "bin": {
     "imagegen-mcp": "src/index.mjs"
