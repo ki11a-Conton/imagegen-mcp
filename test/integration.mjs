@@ -286,6 +286,14 @@ async function main() {
       // 任务一 16:9、任务二 9:16，各自把比例作为上游字段下发，不靠提示词。
       if (one.ratio !== "16:9") throw new Error("任务一比例应为 16:9: " + one.ratio);
       if (two.ratio !== "9:16") throw new Error("任务二比例应为 9:16: " + two.ratio);
+      // 透明底没有字段通道：任何任务都不许发出 background。
+      for (const [name, payload] of [
+        ["任务一", one],
+        ["任务二", two],
+        ["任务三", three],
+      ]) {
+        if (payload.hasBackground) throw new Error(`${name} 不该发 background 字段`);
+      }
       if (three.n !== 2) throw new Error("任务三张数应独立: " + three.n);
 
       // 输出路径：任务级 output 各自独立，父目录自动创建。

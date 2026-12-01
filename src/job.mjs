@@ -74,7 +74,6 @@ function normalizeJob(raw, defaults, index) {
     animated: !!job.animated,
     size: size.size,
     ratio: size.ratio,
-    background: job.background || "",
     sizeNote: size.note,
     quality: job.quality && job.quality !== "auto" ? job.quality : "",
     n: job.n || 1,
@@ -99,7 +98,6 @@ async function runJob(job) {
       ...(job.route === "edit" && { images: references }),
       ...(job.size && { size: job.size }),
       ...(job.ratio && { aspect_ratio: job.ratio }),
-      ...(job.background && { background: job.background }),
       ...(job.quality && { quality: job.quality }),
     };
 

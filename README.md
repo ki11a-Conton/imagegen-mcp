@@ -14,9 +14,13 @@ DSH 自身没有生图工具，模型只能回「我没有生图能力」。这�
 
 **上游绑定**：接口语义由 chatgpt2api 决定，本项目只做 DSH 侧封装。实际绑定的 fork 见
 `package.json` 的 `upstream.repo`（`zlZayn/chatgpt2api-go`，源自
-[basketikun/chatgpt2api](https://github.com/basketikun/chatgpt2api)）。
-兼容基线 `>= 2.2`：画幅用 `aspect_ratio`、透明底用 `background`，均由服务端换算下发；
-更早的逐帧 SSE 形态也仍被接受。
+[basketikun/chatgpt2api](https://github.com/basketikun/chatgpt2api)，两者见 `upstream.source`）。
+兼容基线 `>= 2.2`：画幅用 `aspect_ratio` 由服务端换算下发；更早的逐帧 SSE 形态也仍被接受。
+
+> 透明底**不在**绑定范围内 —— 上游没有可用字段，见下条。
+
+**透明底没有参数通道**：实测提示词不描述背景时，带不带 `background` 字段出图完全一样（都没有 alpha 通道）；
+写明「背景完全透明」才出 RGBA。所以本工具不提供背景开关，请在提示词里描述。
 
 ## 能力
 

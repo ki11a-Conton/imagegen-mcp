@@ -83,7 +83,9 @@ export async function startMockUpstream({ delayMs = 0 } = {}) {
       n: body.n ?? 1,
       size: body.size ?? "",
       ratio: body.aspect_ratio ?? "",
-      background: body.background ?? "",
+      // 透明底没有字段通道（实测参数无效，是否透明由提示词决定）。
+      // 记下来专供断言：客户端不许再发出任何 background 字段。
+      hasBackground: Object.hasOwn(body, "background"),
       quality: body.quality ?? "",
       imageCount: Array.isArray(body.images) ? body.images.length : 0,
       imageHashes: Array.isArray(body.images) ? body.images.map((item) => String(item).slice(-24)) : [],
