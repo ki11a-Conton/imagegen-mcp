@@ -1,5 +1,7 @@
 # imagegen-mcp — 维护索引
 
+> **已废弃（2026-12）：已由 dsh-chatgpt2api-imagegen 取代，不再挂载任何 DSH profile，请勿按安装节操作。**
+
 ## 全局规则
 
 - 架构与不可破坏的约束 → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
