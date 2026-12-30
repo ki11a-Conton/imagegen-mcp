@@ -10,6 +10,8 @@
 
 </div>
 
+> **已废弃（2026-12）：本仓库已由 [dsh-chatgpt2api-imagegen](https://github.com/dsh-plugin-lab/dsh-chatgpt2api-imagegen) 取代，不再挂载任何 DSH profile，请勿按“安装”节操作。**
+
 DSH 自身没有生图工具，模型只能回「我没有生图能力」。这个 MCP server 把 chatgpt2api 的图片接口暴露成工具，并把图片落盘到本地。
 
 **上游绑定**：接口语义由 chatgpt2api 决定，本项目只做 DSH 侧封装。实际绑定的 fork 见
